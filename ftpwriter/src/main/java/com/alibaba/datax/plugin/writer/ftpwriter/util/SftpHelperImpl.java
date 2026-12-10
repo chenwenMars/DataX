@@ -36,6 +36,8 @@ public class SftpHelperImpl implements IFtpHelper {
     @Override
     public void loginFtpServer(String host, String username, String password,
             int port, int timeout, Map<String, Object> extendParams) {
+        // jsch 内部日志仅 DEBUG 级别接入（协商过程排查用），默认级别保持静默
+        JSchLogger.installIfDebug();
         JSch jsch = new JSch();
         try {
             String privateKey = (String)extendParams.get(Key.PRIVATEKEY);
@@ -208,9 +210,10 @@ public class SftpHelperImpl implements IFtpHelper {
     public OutputStream getOutputStream(String filePath) {
         try {
             this.printWorkingDirectory();
-            String parentDir = filePath.substring(0,
-                    StringUtils.lastIndexOf(filePath, IOUtils.DIR_SEPARATOR_UNIX));
-            this.channelSftp.cd(parentDir);
+            String parentDir = FtpPathUtil.getParentDir(filePath);
+            if (parentDir != null) {
+                this.channelSftp.cd(parentDir);
+            }
             this.printWorkingDirectory();
             OutputStream writeOutputStream = this.channelSftp.put(filePath,
                     ChannelSftp.APPEND);
@@ -237,9 +240,10 @@ public class SftpHelperImpl implements IFtpHelper {
         try {
             this.completePendingCommand();
             this.printWorkingDirectory();
-            String parentDir = filePath.substring(0,
-                    StringUtils.lastIndexOf(filePath, IOUtils.DIR_SEPARATOR_UNIX));
-            this.channelSftp.cd(parentDir);
+            String parentDir = FtpPathUtil.getParentDir(filePath);
+            if (parentDir != null) {
+                this.channelSftp.cd(parentDir);
+            }
             this.printWorkingDirectory();
             ByteArrayOutputStream outputStream = new ByteArrayOutputStream(22);
             this.channelSftp.get(filePath, outputStream);

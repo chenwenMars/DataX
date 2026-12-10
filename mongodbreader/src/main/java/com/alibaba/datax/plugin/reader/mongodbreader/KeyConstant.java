@@ -21,6 +21,16 @@ public class KeyConstant {
      */
     public static final String MONGO_ADDRESS = "address";
     /**
+     * mongodb 连接串（可选）。配置后优先于 address/userName/password/database 的拼接，
+     * 形如 mongodb://user:{{PASSWORD_kxqjyfut}}@host1:27017,host2:27017/admin?replicaSet=rs0
+     */
+    public static final String MONGO_URI = "uri";
+    /**
+     * mongodb 连接参数（可选，map），合并进连接串的查询参数并覆盖同名参数，
+     * 形如 {"readPreference": "secondaryPreferred", "readPreferenceTags": "dc:ny"}
+     */
+    public static final String MONGO_OPTION = "option";
+    /**
      * mongodb 的用户名
      */
     public static final String MONGO_USER_NAME = "userName";
@@ -88,6 +98,11 @@ public class KeyConstant {
      */
     public static final int MONGO_UNAUTHORIZED_ERR_CODE = 13;
     public static final int MONGO_ILLEGALOP_ERR_CODE = 20;
+    /**
+     * CommandNotFound：服务端未实现 splitVector 命令（部分 MongoDB 兼容服务不支持该命令），
+     * 报 "no such cmd: splitVector"。
+     */
+    public static final int MONGO_COMMAND_NOT_FOUND_ERR_CODE = 59;
     /**
      * 判断是否为数组类型
      * @param type 数据类型
