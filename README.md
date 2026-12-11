@@ -27,11 +27,11 @@ DataX本身作为数据同步框架，将不同数据源的同步抽象为从源
 ##### Download：[Releases](https://github.com/alibaba/DataX/releases) 页面下载最新发行包
 
 - `datax.tar.gz`（完整版，~850 MB）：含全部插件的所有依赖，解压即用，适合离线/内网环境。
-- `datax-lite.tar.gz`（轻量版，~33 MB）：只含 DataX 自身代码与启动器，用法与完整版相同——插件的第三方依赖在首次运行该插件时自动下载，无需额外操作（如需提前拉好，可选用 `python bin/datax.py --warmup all`）。适合只用个别插件、且能访问 Maven 镜像的环境。详见 [Quick Start](userGuid.md)。
+- `datax-lite.tar.gz`（轻量版，~12 MB）：只含 DataX 自身代码、启动器与无法从 Maven 仓库获取的内置驱动，用法与完整版相同——引擎与插件的第三方依赖在首次运行时自动下载（首次运行需联网，含自检作业；如需提前拉好，可选用 `python bin/datax.py --warmup all`）。适合能访问 Maven 镜像的环境。详见 [Quick Start](userGuid.md)。
 
 ##### 请点击：[Quick Start](userGuid.md)
 
-从源码构建时推荐使用 JDK 8。在仓库根目录运行 `./mvnw`（Windows 用 `.\mvnw.cmd`），无需预装 Maven。
+从源码构建时推荐使用 JDK 8，运行时支持 JDK 8~JDK 21。在仓库根目录运行 `./mvnw`（Windows 用 `.\mvnw.cmd`），无需预装 Maven。
 Wrapper 首次运行会下载固定版本 Maven 3.9.9，校验后缓存在 `~/.m2/wrapper/dists/`。
 已安装 Maven 3.9.x 时，也可以用 `mvn` 执行相同的构建命令；不含 Wrapper 的历史 tag 仍使用 `mvn`。
 
@@ -43,16 +43,19 @@ DataX目前已经有了比较全面的插件体系，主流的RDBMS数据库、N
 | 类型               | 数据源                          | Reader(读) | Writer(写) |                                                                                                                       文档                                                                                                                       |
 |--------------|---------------------------|:---------:|:---------:|:----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------:|
 | RDBMS 关系型数据库 | MySQL                           |     √      |     √      |                                       [读](mysqlreader/doc/mysqlreader.md) 、[写](mysqlwriter/doc/mysqlwriter.md)                                       |
+|                    | MariaDB                         |     √      |     √      |                                       [读](mariadbreader/doc/mariadbreader.md) 、[写](mariadbwriter/doc/mariadbwriter.md)                                       |
 |                    | Oracle                          |     √      |     √      |                                     [读](oraclereader/doc/oraclereader.md) 、[写](oraclewriter/doc/oraclewriter.md)                                     |
 |                    | OceanBase                       |     √      |     √      | [读](oceanbasev10reader/doc/oceanbasev10reader.md) 、[写](oceanbasev10writer/doc/oceanbasev10writer.md) |
 |                    | SQLServer                       |     √      |     √      |                               [读](sqlserverreader/doc/sqlserverreader.md) 、[写](sqlserverwriter/doc/sqlserverwriter.md)                               |
 |                    | PostgreSQL                      |     √      |     √      |                             [读](postgresqlreader/doc/postgresqlreader.md) 、[写](postgresqlwriter/doc/postgresqlwriter.md)                             |
 |                    | DRDS                            |     √      |     √      |                                         [读](drdsreader/doc/drdsreader.md) 、[写](drdswriter/doc/drdswriter.md)                                         |
 |                   | Kingbase                       |     √      |     √      | [读](kingbaseesreader/doc/kingbaseesreader.md) 、[写](kingbaseeswriter/doc/kingbaseeswriter.md) |
-|                   | YashanDB                       |     √      |            | [读](yashandbreader/doc/yashandbreader.md) |
+|                   | YashanDB                       |     √      |     √      | [读](yashandbreader/doc/yashandbreader.md) 、[写](yashandbwriter/doc/yashandbwriter.md) |
 |                    | 通用RDBMS(支持所有关系型数据库) |     √      |     √      |                                       [读](rdbmsreader/doc/rdbmsreader.md) 、[写](rdbmswriter/doc/rdbmswriter.md)                                       |
 |                   | GaussDB                        |     √      |     √      | [读](gaussdbreader/doc/gaussdbreader.md) 、[写](gaussdbwriter/doc/gaussdbwriter.md) |
 |                   | Sybase                         |     √      |     √      | [读](sybasereader/doc/sybasereader.md) 、[写](sybasewriter/doc/sybasewriter.md) |
+|                   | SQLite                         |     √      |     √      | [读](sqlitereader/doc/sqlitereader.md) 、[写](sqlitewriter/doc/sqlitewriter.md) |
+|                   | DuckDB                         |     √      |     √      | [读](duckdbreader/doc/duckdbreader.md) 、[写](duckdbwriter/doc/duckdbwriter.md) |
 |                   | Oscar                          |            |     √      | [写](oscarwriter/doc/oscarwriter.md) |
 | 阿里云数仓数据存储 | ODPS                            |     √      |     √      |                                         [读](odpsreader/doc/odpsreader.md) 、[写](odpswriter/doc/odpswriter.md)                                         |
 |                    | ADB                             |            |     √      |                                                                             [写](adbmysqlwriter/doc/adbmysqlwriter.md)                                                                             |

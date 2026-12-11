@@ -1,8 +1,9 @@
 package com.alibaba.datax.plugin.reader.ftpreader;
 
+import com.alibaba.datax.common.testdoubles.TestCollectors;
+import com.alibaba.datax.common.testdoubles.CollectingRecordSender;
+import com.alibaba.datax.testsupport.containers.FtpTestContainers;
 import com.alibaba.datax.common.element.Record;
-import com.alibaba.datax.common.plugin.RecordSender;
-import com.alibaba.datax.common.plugin.TaskPluginCollector;
 import com.alibaba.datax.common.util.Configuration;
 import com.alibaba.datax.common.util.DriverLoaderTestSupport;
 import org.junit.jupiter.api.AfterAll;
@@ -11,10 +12,8 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.TestInstance;
 import org.testcontainers.containers.GenericContainer;
-import org.testcontainers.containers.Network;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
-import org.testcontainers.utility.DockerImageName;
 import org.testcontainers.utility.MountableFile;
 
 import java.io.ByteArrayOutputStream;
@@ -92,6 +91,12 @@ public class FtpReaderIntegrationTest {
         seedPlainFile(FTP, ftpDir + "/plain", "plain.csv");
         seedPlainFile(FTP, ftpDir + "/nested/inner", "deep.csv");
         seedGzipFile(FTP, ftpDir + "/gz", "zipped.csv.gz");
+        writeToContainer(FTP, ftpDir + "/json", "orders.json",
+                "[{\"id\":1,\"name\":\"Alice\"},{\"id\":2,\"name\":\"Bob\"}]"
+                        .getBytes(StandardCharsets.UTF_8));
+        writeToContainer(FTP, ftpDir + "/jsonl", "users.jsonl",
+                ("{\"id\":1,\"name\":\"Alice\"}\n{\"id\":2,\"name\":\"Bob\"}\n")
+                        .getBytes(StandardCharsets.UTF_8));
 
         // sftp 开了 chroot，容器内真实路径 = ROOT + /upload
         String sftpDir = FtpTestContainers.ROOT + "/upload/reader";
@@ -168,6 +173,61 @@ public class FtpReaderIntegrationTest {
         assertEquals(5, records.get(0).getColumnNumber(),
                 "column 为 \"*\" 时应按分隔符把整行拆成 5 列");
         assertEquals("1", records.get(0).getColumn(0).asString());
+    }
+
+    @Test
+    @DisplayName("ftp + json：根数组按 $[*] 展开为多行，不需要 fieldDelimiter")
+    public void testFtpReadJson() throws Exception {
+        Configuration configuration = buildReaderConfig(
+                "ftp", "127.0.0.1", ftpPort,
+                FtpTestContainers.ROOT + "/reader/json",
+                null, "[{\"jsonPath\":\"$[*].id\",\"type\":\"long\"},"
+                        + "{\"jsonPath\":\"$[*].name\",\"type\":\"string\"}]");
+        configuration.set("fileFormat", "json");
+        configuration.remove("fieldDelimiter");
+
+        List<Record> records = read(configuration);
+
+        assertEquals(2, records.size(), "根数组应展开为 2 行");
+        assertEquals(1L, records.get(0).getColumn(0).asLong().longValue());
+        assertEquals("Alice", records.get(0).getColumn(1).asString());
+        assertEquals("Bob", records.get(1).getColumn(1).asString());
+    }
+
+    @Test
+    @DisplayName("ftp + jsonl：逐行 jsonPath 提取")
+    public void testFtpReadJsonl() throws Exception {
+        Configuration configuration = buildReaderConfig(
+                "ftp", "127.0.0.1", ftpPort,
+                FtpTestContainers.ROOT + "/reader/jsonl",
+                null, "[{\"jsonPath\":\"$.id\",\"type\":\"long\"},"
+                        + "{\"jsonPath\":\"$.name\",\"type\":\"string\"}]");
+        configuration.set("fileFormat", "jsonl");
+        configuration.remove("fieldDelimiter");
+
+        List<Record> records = read(configuration);
+
+        assertEquals(2, records.size());
+        assertEquals("Alice", records.get(0).getColumn(1).asString());
+        assertEquals(2L, records.get(1).getColumn(0).asLong().longValue());
+    }
+
+    @Test
+    @DisplayName("ftp + jsonl + extractFromJsonLines=false：整行原样单列输出")
+    public void testFtpReadJsonlRawLines() throws Exception {
+        Configuration configuration = buildReaderConfig(
+                "ftp", "127.0.0.1", ftpPort,
+                FtpTestContainers.ROOT + "/reader/jsonl",
+                null, "[{\"type\":\"string\"}]");
+        configuration.set("fileFormat", "jsonl");
+        configuration.set("extractFromJsonLines", false);
+        configuration.remove("fieldDelimiter");
+
+        List<Record> records = read(configuration);
+
+        assertEquals(2, records.size());
+        assertEquals(1, records.get(0).getColumnNumber());
+        assertEquals("{\"id\":1,\"name\":\"Alice\"}", records.get(0).getColumn(0).asString());
     }
 
     @Test
@@ -343,13 +403,13 @@ public class FtpReaderIntegrationTest {
             for (Configuration slice : slices) {
                 FtpReader.Task task = new FtpReader.Task();
                 task.setPluginJobConf(slice);
-                task.setTaskPluginCollector(new FailingTaskPluginCollector());
+                task.setTaskPluginCollector(TestCollectors.noDirty());
                 task.init();
                 task.prepare();
 
                 CollectingRecordSender sender = new CollectingRecordSender();
                 task.startRead(sender);
-                collected.addAll(sender.collected);
+                collected.addAll(sender.getRecords());
 
                 task.post();
                 task.destroy();
@@ -394,114 +454,4 @@ public class FtpReaderIntegrationTest {
 
     // ------------------------------------------------------------------ 测试夹具
 
-    /**
-     * 收集 Reader 发出的记录。
-     */
-    private static final class CollectingRecordSender implements RecordSender {
-
-        private final List<Record> collected = new ArrayList<Record>();
-
-        @Override
-        public Record createRecord() {
-            return new SimpleRecord();
-        }
-
-        @Override
-        public void sendToWriter(Record record) {
-            collected.add(record);
-        }
-
-        @Override
-        public void flush() {
-        }
-
-        @Override
-        public void terminate() {
-        }
-
-        @Override
-        public void shutdown() {
-        }
-    }
-
-    /**
-     * 严格收集器：脏数据直接失败。
-     */
-    private static final class FailingTaskPluginCollector extends TaskPluginCollector {
-        @Override
-        public void collectDirtyRecord(Record dirtyRecord, Throwable t, String errorMessage) {
-            throw new AssertionError("读取出现脏数据: " + dirtyRecord + " | " + errorMessage, t);
-        }
-
-        @Override
-        public void collectMessage(String key, String value) {
-        }
-    }
-
-    /**
-     * 最小化的可变 Record 实现，供 Reader 逐列填充。
-     */
-    private static final class SimpleRecord implements Record {
-
-        private final List<com.alibaba.datax.common.element.Column> columns =
-                new ArrayList<com.alibaba.datax.common.element.Column>();
-        private java.util.Map<String, String> meta;
-
-        @Override
-        public void addColumn(com.alibaba.datax.common.element.Column column) {
-            columns.add(column);
-        }
-
-        @Override
-        public void setColumn(int i, com.alibaba.datax.common.element.Column column) {
-            while (columns.size() <= i) {
-                columns.add(null);
-            }
-            columns.set(i, column);
-        }
-
-        @Override
-        public com.alibaba.datax.common.element.Column getColumn(int i) {
-            if (i < 0 || i >= columns.size()) {
-                return null;
-            }
-            return columns.get(i);
-        }
-
-        @Override
-        public String toString() {
-            return columns.toString();
-        }
-
-        @Override
-        public int getColumnNumber() {
-            return columns.size();
-        }
-
-        @Override
-        public int getByteSize() {
-            int size = 0;
-            for (com.alibaba.datax.common.element.Column column : columns) {
-                if (column != null) {
-                    size += column.getByteSize();
-                }
-            }
-            return size;
-        }
-
-        @Override
-        public int getMemorySize() {
-            return getByteSize();
-        }
-
-        @Override
-        public void setMeta(java.util.Map<String, String> meta) {
-            this.meta = meta;
-        }
-
-        @Override
-        public java.util.Map<String, String> getMeta() {
-            return meta;
-        }
-    }
 }
