@@ -46,6 +46,13 @@
             <outputDirectory>datax</outputDirectory>
         </fileSet>
         <fileSet>
+            <directory>mysqlbinlogreader/target/datax/</directory>
+            <includes>
+                <include>**/*.*</include>
+            </includes>
+            <outputDirectory>datax</outputDirectory>
+        </fileSet>
+        <fileSet>
             <directory>mariadbreader/target/datax/</directory>
             <includes>
                 <include>**/*.*</include>
@@ -96,6 +103,13 @@
         </fileSet>
         <fileSet>
             <directory>postgresqlreader/target/datax/</directory>
+            <includes>
+                <include>**/*.*</include>
+            </includes>
+            <outputDirectory>datax</outputDirectory>
+        </fileSet>
+        <fileSet>
+            <directory>polardboreader/target/datax/</directory>
             <includes>
                 <include>**/*.*</include>
             </includes>
@@ -428,6 +442,13 @@
         </fileSet>
 		<fileSet>
             <directory>postgresqlwriter/target/datax/</directory>
+            <includes>
+                <include>**/*.*</include>
+            </includes>
+            <outputDirectory>datax</outputDirectory>
+        </fileSet>
+        <fileSet>
+            <directory>polardbowriter/target/datax/</directory>
             <includes>
                 <include>**/*.*</include>
             </includes>

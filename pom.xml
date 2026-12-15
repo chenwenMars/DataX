@@ -91,11 +91,17 @@
              字节码 target 均为 Java 8（major 52，已验证） -->
         <sqlite.driver.version>3.55.0.0</sqlite.driver.version>
         <duckdb.driver.version>2.0.1.0</duckdb.driver.version>
+        <!-- IoTDB 2.0.10 是 reader 和 writer 共用的 Java 8 字节码基线。 -->
+        <iotdb.session.version>2.0.10</iotdb.session.version>
         <!-- mariadbreader/mariadbwriter 默认驱动：Java 8 兼容的最新稳定版
              （4.0.0 起要求 Java 17，仓库基线是 JDK 8，不能用）。
              候选：1.8.0（1.x 末版）/ 2.7.15（2.x 末版）/ 3.0.11（3.0 末版）/ 3.5.11（默认），
              由 maven-dependency-plugin 拉到 ext_libs，DriverLoader 按 driverVersion 选用。 -->
         <mariadb.driver.version>3.5.11</mariadb.driver.version>
+        <!-- OceanBase JDBC 驱动：只有真正连 OceanBase 的插件声明（oceanbasev10reader/writer、
+             obhbasereader/writer）。不要放回到 plugin-rdbms-util：那会沿传递依赖进入
+             每个 rdbms 系插件的 libs（曾经 46 个插件各带一份，共 48 MiB）。 -->
+        <oceanbase.client.version>2.4.11</oceanbase.client.version>
         <maven-assembly-plugin-version>2.2-beta-5</maven-assembly-plugin-version>
 
         <!--
@@ -119,10 +125,12 @@
 
         <!-- reader -->
         <module>mysqlreader</module>
+        <module>mysqlbinlogreader</module>
         <module>mariadbreader</module>
         <module>drdsreader</module>
         <module>sqlserverreader</module>
         <module>postgresqlreader</module>
+        <module>polardboreader</module>
         <module>kingbaseesreader</module>
         <module>oraclereader</module>
         <module>yashandbreader</module>
@@ -168,6 +176,7 @@
         <module>oraclewriter</module>
         <module>sqlserverwriter</module>
         <module>postgresqlwriter</module>
+        <module>polardbowriter</module>
         <module>kingbaseeswriter</module>
         <module>yashandbwriter</module>
         <module>adswriter</module>
